@@ -1,9 +1,40 @@
 ------
+# Table Of Content
+1. ### [Naming Conventions](#naming-conventions-1)
+    1. [General Naming Conventions](#general-naming-conventions)
+    2. [File Names](#file-names)
+    3. [Type Names](#type-names)
+    4. [Variable Names](#variable-names)
+    5. [Constant Names](#constant-names)
+    6. [Function Names](#function-names)
+    7. [Namespace Names](#namespace-names)
+    8. [Macro Names](#macro-names)
+2. ### [Formatting](#formatting-1)
+    1. [Visual Studio IDE 2019 Settings](#visual-studio-ide-2019-settings)
+    2. [Non Auto Format Cases](#non-auto-format-cases)
+3. ### [General For Source Files](#general-for-source-files-1)
+    1. [Order of Includes](#order-of-includes)
+    2. [Namespaces](#namespaces)
+    3. [Functions Definitions](#functions-definitions)
+    4. [Separation Rules](#separation-rules)
+4. ### [Header Files](#header-files-1)
+    1. [Include Guard](#include-guard)
+    2. [Namespaces](#Namespaces-1)
+    3. [Class Declaration](#class-declaration)
+5. ### [Source Files](#source-files-2)
+    1. [Order of Includes](#order-of-includes-1)
+    2. [Namespaces](#namespaces-2)
+6. ### [Comments](#comments-1)
+    1. [Variable Comments](#variable-comments)
+    2. [Implementation Comments](#implementation-comments)
+    3. [Function Argument Comments](#function-argument-comments)
+    4. [TODO Comments](#todo-comments)
+------
 1. # Naming Conventions
     1. ## General Naming Conventions
         1. All names should be written in English.
         2. Use names that describe the purpose or intent of the object
-        3. Names descriptiveness should be proportional to the name's scope of visibility
+        3. Name lengths should be proportional to the length of the name's scope
         4. Optimize for readability using names that would be clear even to people on a different team
         5. Minimize the use of abbreviations that would likely be unknown to someone outside your project
         6. As a rule of thumb, an abbreviation is probably OK if it's listed in Wikipedia
@@ -48,7 +79,7 @@
                 Color fontColor;
             };
             ```
-    3. ## Variable Names
+    4. ## Variable Names
         1. #### Common Variable names
             * Must be in mixed case starting with lower case `camelCase`
             ```c++
@@ -77,17 +108,17 @@
                 ```c++
                 int32_t setNumber( int32_t _number );
                 ```
-    4. ## Constant Names
-        1. In function scope, must be named with a leading `k`
+    5. ## Constant Names
+        1. In function scope must be named like ordinary variables
             ```c++
-            const int32_t kDaysInAWeek = 7;
+            const int32_t daysInAWeek = 7;
             ```
         2. In other scope, must be named with all uppercase using underscore to separate words
             ```c++
             const int32_t MIN_COUNTER = 0;
             static const int32_t MAX_COUNTER = 10;
             ```
-    5. ## Function Names
+    6. ## Function Names
         1. Must be verbs and written in mixed case starting with lower case `camelCase`
         2. Accessors and mutators must be named with prefix `get/set` following by variable name
             ```c++
@@ -101,7 +132,7 @@
                 int32_t m_number;
             }
             ```
-        4. Class internal callbacks must be prefixed by single underscore
+        4. Class internal callbacks must be prefixed by single underscore (mvi pattern)
             ```c++
             class SomeClass
             {
@@ -112,7 +143,19 @@
                 virtual void _onInitialize();
             };
             ```
-    6. ## Namespace Names
+        5. Class non virtual protected/private methods must be sufixed by single underscore
+            ```c++
+            class SomeWindow
+            {
+            public:
+                void setupSomeWindow();
+
+            protected:
+                void setupLabels_();
+                void setupButtons_();
+            };
+            ```
+    7. ## Namespace Names
         * Start with a capital letter and have a capital letter for each new word, with no underscores `PascalCase`
             ```c++
             namespace Mengine
@@ -120,7 +163,7 @@
 
             };
             ```
-    7. ## Macro Names
+    8. ## Macro Names
         * They should be named with all capitals and underscores
             ```c++
             #define ROUND(x) ...
@@ -136,51 +179,286 @@
     2. ## Non Auto Format Cases
         1. Do not add spaces inside `<...>` brackets
             ```c++
-            typedef Vector< String > VectorExample; // bad
-            typedef Vector<String> VectorExample; // good
+            // bad
+            typedef Vector< String > VectorExample;
+            // good
+            typedef Vector<String> VectorExample;
             ```
 ------
-3. # Header Files
+3. # General For Source Files
+    1. ## Order of Includes
+        1. Include statements must be located at the top of a file only
+        2. Include statements should be grouped and sorted in this order:
+            ```c++
+            #include "Interface/..."
+            #include "Interface/..."
+
+            #include "Plugins/..."
+            #include "Plugins/..."
+
+            #include "SomeClass.h"
+            #include "SomeService.h"
+
+            #include "Engine/..."
+
+            #include "Kernel/..."
+            #include "Kernel/..."
+
+            #include "Config/..."
+
+            #include <dependencies>
+
+            #include <stl>
+
+            #include <cstyle.h>
+            ```
+    2. ## Namespaces
+        * Use `namespace Mengine` by default
+            ```c++
+            namespace Mengine
+            {
+
+            };
+            ```
+    3. ## Functions Definitions
+        1. Follow the `fast return` rule
+            ```c++
+            void SomeClass::computeHeavyEquation()
+            {
+                if( isSomethingWentWrong == true )
+                {
+                    // fast return
+                    return;
+                }
+
+                /*
+                    ...
+                */
+            }
+            ```
+        2. Compare boolean explicitly with `true/false`
+            ```c++
+            void SomeClass::computeHeavyEquation()
+            {
+                // boolean explicitly compared with 'true'
+                if( isSomethingWentWrong == true )
+                {
+                    return;
+                }
+
+                /*
+                    ...
+                */
+            }
+            ```
+        3. Add explicit `this` pointer for member function calling
+            ```c++
+            void SomeClass::computeHeavyEquation()
+            {
+                this->computeFirstEquation();
+                this->computeSecondEquation();
+                this->computeThirdEquation();
+            }
+            ```
+        4. Add parent class namespace without `this` pointer for overridden functions calling
+            ```c++
+            void SomeClass::_onIntialize()
+            {
+                // 'Super' is only example, use real parent class name instead
+                Super::_onIntialize();
+
+                /*
+                    ....
+                */
+            }
+            ```
+        5. Use local constants for all not tunable *magic* numbers
+        6. Move tunable constans to .cpp file scope as *constexpr*
+            ```c++
+            namespace Mengine
+            {
+                //////////////////////////////////////////////////////////////////////////
+                // tunable constant in .cpp scope
+                constexpr float WINDOW_RELATIVE_WIDTH = 0.3f;
+                //////////////////////////////////////////////////////////////////////////
+                void Window::setupWindow()
+                {
+                    // not tunable constant in method scope
+                    const Char * clearBtnLabel = "Clear"; 
+
+                    /*
+                    ....
+                    */
+                }
+            };
+            ```
+        7. Remove complex calculations and function calls from function arguments
+            ```c++
+            void Window::setupWindow()
+            {
+                // bad
+                m_window->setButtonLabel( this->getButtonLabelFromCongfig() );
+
+                // good 
+                const String & btnLabel = this->getButtonLabelFromCongfig(); 
+                m_window->setButtonLabel( btnLabel );
+
+                /*
+                ....
+                */
+            }
+            };
+            ```
+        8. Use only `nullptr` for pointers instead of `NULL`
+        9. Define type alias for templates before using of templates only through `typedef` specifier
+            ```c++
+            //////////////////////////////////////////////////////////////////////////
+            typedef Map<String, class SomeClass> MapSomeClasses;
+            typedef Vector<class SomeClass> VectorSomeClasses;
+            //////////////////////////////////////////////////////////////////////////
+            ```
+        10. Define alias template only through `using` specifier
+            ```c++
+            //////////////////////////////////////////////////////////////////////////
+            template<class CharT>
+            using MyString = std::basic_string<CharT, std::char_traits<CharT>>;
+            //////////////////////////////////////////////////////////////////////////
+            void someFunc()
+            {
+                MyString<char> str;
+
+                /*
+                ...
+                */
+            };
+            ```
+        11. Use `auto` only with local lambdas and in range-based `for` loop
+            ```c++
+            void someFunc()
+            {
+                auto someLambda = [](){
+                    /*
+                        ...
+                    */
+                };
+
+                for( auto && [key, value] : someMap )
+                {
+
+                }
+            };
+            ```
+    4. ## Separation Rules
+        1. Use separator:
+            ```
+            //////////////////////////////////////////////////////////////////////////
+            ```
+        2. Put a separator just before some entity.
+            ```c++
+            // SomeClass.h
+            namespace Mengine
+            {
+                //////////////////////////////////////////////////////////////////////////
+                class SomeClass
+                {
+                public:
+                    SomeClass();
+                    ~SomeClass();
+                };
+            };
+            ```
+            ```c++
+            // SomeClass.cpp
+            namespace Mengine
+            {
+                //////////////////////////////////////////////////////////////////////////
+                namespace Detail
+                {
+                    //////////////////////////////////////////////////////////////////////////
+                    static void serviceMethod()
+                    {
+                    };
+                };
+                //////////////////////////////////////////////////////////////////////////
+                SomeClass::SomeClass()
+                {
+                };
+                //////////////////////////////////////////////////////////////////////////
+                SomeClass::~SomeClass()
+                {
+
+                };
+            };
+            ```
+        3. Wrap typedef/define or related typedefs/defines groups with a separator.
+            ```c++
+            namespace Mengine
+            {
+                //////////////////////////////////////////////////////////////////////////
+                typedef Map<String, class SomeClass> MapSomeClasses;
+                typedef Vector<class SomeClass> VectorSomeClasses;
+                //////////////////////////////////////////////////////////////////////////
+                class SomeClass
+                    : public Factorable
+                {
+                public:
+                    SomeClass();
+                    ~SomeClass() override;
+
+                public:
+                    static SomeClass * getInstance();
+                };
+                //////////////////////////////////////////////////////////////////////////
+                typedef IntrusivePtr<SomeClass> SomeClassPtr;
+                //////////////////////////////////////////////////////////////////////////
+            };
+            //////////////////////////////////////////////////////////////////////////
+            #define SOME_SINGLETON (Mengine::SomeClass::getInstance())
+            //////////////////////////////////////////////////////////////////////////
+            ```
+------
+4. # Header Files
     1. ## Include Guard
         ```c++
         #pragma once
         ```
-    2. ## Order of Includes
-        1. Include statements must be located at the top of a file only
-        2. Include statements should be sorted and grouped
-            ```c++
-            #include "Kernel/Map.h"
-            #include "Kernel/Vector.h"
-
-            #include "Interface/ResourceServiceInterface.h"
-
-            #include "Plugins/ImGUIPlugin/ImGUIInterface.h"
-            #include "Plugins/JSONPlugin/JSONInterface.h"
-
-            #include "GOAP/ChainInterface.h"
-            ```
     3. ## Namespaces
-        * Use `namespace Mengine by default
-        ```c++
-        namespace Mengine
-        {
-
-        };
-        ```
-    4. ## Classes Declaration
-        1. Should be declared in a header file where the name of the files match the name of the class
-        2. All definitions should reside in source files
-        3. Visibility modifiers should be in this order: `public`, `protected`, `private` top down, with line feed between
+        * Use `namespace Helper` in top of parent namespace for class *service functions* declarations
             ```c++
-            class SomeClass
+            namespace Mengine
             {
-            public:
-
-            protected:
-
-            private:
+                //////////////////////////////////////////////////////////////////////////
+                typedef IntrusivePtr<class Sprite> SpritePtr;
+                //////////////////////////////////////////////////////////////////////////
+                namespace Helper
+                {
+                    //////////////////////////////////////////////////////////////////////////
+                    SpritePtr createSpriteFromFile(...);
+                    //////////////////////////////////////////////////////////////////////////
+                    SpritePtr createSpriteFromTexture(...);
+                };
+                //////////////////////////////////////////////////////////////////////////
+                class Sprite
+                {
+                    /*
+                        ...
+                    */
+                };
             };
-            ```
+             ```
+    4. ## Class Declaration
+        1. Should be declared in a header file where the name of the files match the name of the class
+        2. All declarations should be in this order:
+            * `constructors`
+            * `destructor`
+            * `setters|getters` methods
+            * `initializing` methods
+            * `public` virtual/non-virtual methods (class interface)
+            * `protected` virtual/non-virtual methods
+            * `private` virtual/non-virtual methods
+            * `attributes`
+        2. Class must contains constructor/destructor declarations without `= default` or `= delete`
+        3. All definitions should reside in source files
         4. Visibility modifier should be used like *separator* for class member groups
             ```c++
             class SomeClass
@@ -203,143 +481,31 @@
                 int32_t m_number;
             };
             ```
-    5. ## Entities Separation Rules
-        1. Use separator:
-            ```
-            //////////////////////////////////////////////////////////////////////////
-            ```
-        1. Insert a separator only where two entities are in contact
-            ```c++
-            namespace Mengine
-            {
-                class SomeClass1
-                {
-
-                };
-                //////////////////////////////////////////////////////////////////////////
-                class SomeClass1
-                {
-
-                };
-            };
-            ```
-        2. Wrap typedef with a separator, or related typedefs groups.
-            ```c++
-            namespace Mengine
-            {
-                //////////////////////////////////////////////////////////////////////////
-                typedef Map<String, class SomeClass> MapSomeClasses;
-                typedef Vector<class SomeClass> VectorSomeClasses;
-                //////////////////////////////////////////////////////////////////////////
-                class SomeClass
-                    : public Factorable
-                {
-                public:
-                    SomeClass();
-                    ~SomeClass() override;
-                };
-                //////////////////////////////////////////////////////////////////////////
-                typedef IntrusivePtr<SomeClass> SomeClassPtr;
-                //////////////////////////////////////////////////////////////////////////
-            };
-            ```
-    6. ## Definitions.h
-        1. Contains shared `struct`, `typedef`, `#define` between classes
-        2. Header filename must be prefixed by *shared* name, like `ShifterDefinitions.h`
+        5. One header - one class declaration
 ------
-4. # Source Files
+5. # Source Files
     1. ## Order of Includes
-        * The first #include must contains related header file of this source file
-        * The rest is exactly the same as in [Header Files](#order-of-includes)
+        * The first `#include` must contains related header file of this source file
+        * The rest is exactly the same as in [General For Source Files](#general-for-source-files)
     2. ## Namespaces
-        * Main namespace is exactly the same as in [Header Files](#namespaces)
-        * Use `namespace Detail` it top of parent namespace for *service entities/functions* which don't go beyond class definition
-        ```c++
-        namespace Mengine
-        {
-            //////////////////////////////////////////////////////////////////////////
-            namespace Detail
-            {
-                
-            };
-            //////////////////////////////////////////////////////////////////////////
-        };
-        ```
-    3. ## Functions Definitions
-        1. Follow the `fast return` rule
-        2. Compare boolean explicitly with `true/false`
-        3. Add explicit `this` pointer for member function calling
-            ```c++
-            void computeHeavyEquation()
-            {
-                if( isSomethingWentWrong == true ) // boolean explicitly compared with 'true'
-                {
-                    return; // fast
-                }
-
-                this->computeFirstEquation();
-                this->computeSecondEquation();
-                this->computeThirdEquation();
-            }
-            ```
-        4. Add parent class namespace without `this` pointer for overridden functions calling
-            ```c++
-            void _onIntialize()
-            {
-                Parent::_onIntialize(); // 'Parent' is only example, use real parent class name instead
-
-                /*
-                    ....
-                */
-            }
-            ```
-        5. Use local constants for all not tunable *magic* numbers
-        6. Move tunable constans to .cpp file scope as *static*
-            ```c++
-            namespace Mengine
-            {
-                //////////////////////////////////////////////////////////////////////////
-                static const float WINDOW_RELATIVE_WIDTH = 0.3f; // tunable constant
-                //////////////////////////////////////////////////////////////////////////
-                void Window::setupWindow()
-                {
-                    const Char * clearBtnLabel = "Clear"; // not tunable constant
-
-                    /*
-                    ....
-                */
-                }
-                //////////////////////////////////////////////////////////////////////////
-            };
-            ```
-    5. ## Separation Rules
-        1. Use separator:
-            ```
-            //////////////////////////////////////////////////////////////////////////
-            ```
-        2. Wrap all objects with a separator.
+        * Use `namespace Detail` in top of parent namespace for *service entities/functions* which don't go beyond class definition
+            * In `namespace Detail` all functions must be `static`
             ```c++
             namespace Mengine
             {
                 //////////////////////////////////////////////////////////////////////////
                 namespace Detail
                 {
-                    
-                };
-                //////////////////////////////////////////////////////////////////////////
-                SomeClass::SomeClass()
-                {
-                };
-                //////////////////////////////////////////////////////////////////////////
-                SomeClass::~SomeClass()
-                {
+                    //////////////////////////////////////////////////////////////////////////
+                    static ComputeResult computeSomething()
+                    {
 
+                    };
                 };
-                //////////////////////////////////////////////////////////////////////////
             };
             ```
 ------
-5. # Comments
+6. # Comments
     1. ## Variable Comments
         * In general the actual name of the variable should be descriptive enough to give a good idea of what the variable is used for
     2. ## Implementation Comments
@@ -354,6 +520,6 @@
         2. TODOs should include the string TODO in all caps
         3. TODOs must followed by the name, bug ID, jira task or other identifier of the person or issue with the best context about the problem referenced by the TODO
         ```
-        // TODO(Jira task) change this to use relations.
+        // TODO(Jira task) some 'to do' description.
         ```
 ------
