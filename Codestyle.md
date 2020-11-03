@@ -388,6 +388,7 @@
                 {
 
                 };
+                //////////////////////////////////////////////////////////////////////////
             };
             ```
         3. Wrap typedef/define or related typedefs/defines groups with a separator.
