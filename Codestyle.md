@@ -348,6 +348,16 @@
                 }
             };
             ```
+        12. If func need to return some large object as result pass it as `_out` parameter by const pointer
+            ```c++
+            void someFunc( VectorLargeData * const _out )
+            {
+                for( ... )
+                {
+                    _out->...
+                }
+            };
+            ```
     4. ## Separation Rules
         1. Use separator:
             ```
