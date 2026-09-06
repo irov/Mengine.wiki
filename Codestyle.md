@@ -175,7 +175,7 @@
     1. ## Visual Studio IDE 2019 Settings
         * [Download](https://github.com/irov/Mengine/tree/master/contributing/codestyle) environment settings, or copy from Mengine folder
         * Import in `Tools` -> `Import and Export Settings...`
-        * Before merger request, please, do `Ctrl + A` -> `Alt + R` in your modified files for auto format purpose
+        * Before submitting a change, format the code you changed using the project settings. For focused edits, limit formatting to the changed code and avoid unrelated formatting changes elsewhere in the file. Format an entire file only when the task includes formatting that file.
     2. ## Non Auto Format Cases
         1. Do not add spaces inside `<...>` brackets
             ```c++
