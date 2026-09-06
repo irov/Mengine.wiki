@@ -415,7 +415,7 @@
             ```
             //////////////////////////////////////////////////////////////////////////
             ```
-        2. Put a separator just before an entity, except between methods inside template class definitions (see rule 4 below).
+        2. Put a separator just before an entity, except for template class definitions and their members (see rule 4 below).
             ```c++
             // SomeClass.h
             namespace Mengine
@@ -453,7 +453,7 @@
                 //////////////////////////////////////////////////////////////////////////
             };
             ```
-        3. Wrap typedef/define or related typedefs/defines groups with a separator.
+        3. Wrap typedef/define or related typedefs/defines groups with a separator, except inside template classes.
             ```c++
             namespace Mengine
             {
@@ -479,13 +479,18 @@
             #define SOME_SINGLETON (Mengine::SomeClass::getInstance())
             //////////////////////////////////////////////////////////////////////////
             ```
-        4. Inside template class definitions, separate methods with a blank line instead of separator comments. This includes constructors and destructors. Use access specifiers to separate member groups; keep separators around the class and typedef/define groups.
+        4. Do not add separator comments around template class definitions or inside them, including around typedef/define groups and between methods, constructors, or destructors. Separate methods with blank lines and use access specifiers to separate member groups.
             ```c++
             // bad
             //////////////////////////////////////////////////////////////////////////
             template<class T>
             class Example
             {
+            public:
+                //////////////////////////////////////////////////////////////////////////
+                typedef T Value;
+                //////////////////////////////////////////////////////////////////////////
+
             public:
                 Example()
                 {
@@ -499,10 +504,12 @@
             ```
             ```c++
             // good
-            //////////////////////////////////////////////////////////////////////////
             template<class T>
             class Example
             {
+            public:
+                typedef T Value;
+
             public:
                 Example()
                 {
@@ -512,7 +519,6 @@
                 {
                 }
             };
-            //////////////////////////////////////////////////////////////////////////
             ```
 ------
 4. # Header Files
