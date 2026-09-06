@@ -415,7 +415,7 @@
             ```
             //////////////////////////////////////////////////////////////////////////
             ```
-        2. Put a separator just before some entity.
+        2. Put a separator just before an entity, except between methods inside template class definitions (see rule 4 below).
             ```c++
             // SomeClass.h
             namespace Mengine
@@ -477,6 +477,41 @@
             };
             //////////////////////////////////////////////////////////////////////////
             #define SOME_SINGLETON (Mengine::SomeClass::getInstance())
+            //////////////////////////////////////////////////////////////////////////
+            ```
+        4. Inside template class definitions, separate methods with a blank line instead of separator comments. This includes constructors and destructors. Use access specifiers to separate member groups; keep separators around the class and typedef/define groups.
+            ```c++
+            // bad
+            //////////////////////////////////////////////////////////////////////////
+            template<class T>
+            class Example
+            {
+            public:
+                Example()
+                {
+                }
+                //////////////////////////////////////////////////////////////////////////
+                ~Example()
+                {
+                }
+            };
+            //////////////////////////////////////////////////////////////////////////
+            ```
+            ```c++
+            // good
+            //////////////////////////////////////////////////////////////////////////
+            template<class T>
+            class Example
+            {
+            public:
+                Example()
+                {
+                }
+
+                ~Example()
+                {
+                }
+            };
             //////////////////////////////////////////////////////////////////////////
             ```
 ------
