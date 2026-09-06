@@ -341,6 +341,16 @@
                 m_window->setButtonLabel( buttonLabel );
             }
             ```
+            * `ConstString::none()` is an exception: pass it directly as a function argument instead of introducing a local variable solely for it.
+                ```c++
+                // bad
+                const ConstString & materialName = ConstString::none();
+                material = Helper::makeImageMaterial( m_resourceImage, materialName, EMB_NORMAL, false, false, MENGINE_DOCUMENT_FACTORABLE );
+                ```
+                ```c++
+                // good
+                material = Helper::makeImageMaterial( m_resourceImage, ConstString::none(), EMB_NORMAL, false, false, MENGINE_DOCUMENT_FACTORABLE );
+                ```
         8. Use only `nullptr` for pointers instead of `NULL`
         9. Define type alias for templates before using of templates only through `typedef` specifier
             ```c++
