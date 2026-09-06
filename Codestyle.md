@@ -415,7 +415,7 @@
             ```
             //////////////////////////////////////////////////////////////////////////
             ```
-        2. Put a separator just before an entity, except for template class definitions and their members (see rule 4 below).
+        2. Put a separator just before an entity, except for template class definitions and their members (see rule 4 below). Related helper declarations may share a separator group (see rule 5 below).
             ```c++
             // SomeClass.h
             namespace Mengine
@@ -520,6 +520,22 @@
                 }
             };
             ```
+        5. In helper headers, related function declarations, especially overloads, may be grouped between separators. A separator is not required between every declaration. Keep separators between non-template function definitions in `.cpp` files.
+            ```c++
+            // bad
+            //////////////////////////////////////////////////////////////////////////
+            void stringCopy( Char * const _dst, const Char * _src );
+            //////////////////////////////////////////////////////////////////////////
+            void stringCopy( WChar * const _dst, const WChar * _src );
+            //////////////////////////////////////////////////////////////////////////
+            ```
+            ```c++
+            // good
+            //////////////////////////////////////////////////////////////////////////
+            void stringCopy( Char * const _dst, const Char * _src );
+            void stringCopy( WChar * const _dst, const WChar * _src );
+            //////////////////////////////////////////////////////////////////////////
+            ```
 ------
 4. # Header Files
     1. ## Include Guard
@@ -538,8 +554,8 @@
                 {
                     //////////////////////////////////////////////////////////////////////////
                     SpritePtr createSpriteFromFile(...);
-                    //////////////////////////////////////////////////////////////////////////
                     SpritePtr createSpriteFromTexture(...);
+                    //////////////////////////////////////////////////////////////////////////
                 };
                 //////////////////////////////////////////////////////////////////////////
                 class Sprite
