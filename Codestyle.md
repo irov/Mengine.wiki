@@ -194,6 +194,18 @@
             // good
             typedef Vector<String> VectorExample;
             ```
+        2. Write function and method declarations on a single line. Keep the return type, name, complete parameter list, and trailing qualifiers or specifiers such as `const`, `override`, and `= 0` on that line. Do not wrap the parameter list, even for long declarations.
+            ```c++
+            // bad
+            RenderMaterialInterfacePtr getMaterial3( EMaterial _materialId
+                , EPrimitiveType _primitiveType
+                , uint32_t _textureCount
+                , const RenderTextureInterfacePtr * _textures, const DocumentInterfacePtr & _doc );
+            ```
+            ```c++
+            // good
+            RenderMaterialInterfacePtr getMaterial3( EMaterial _materialId, EPrimitiveType _primitiveType, uint32_t _textureCount, const RenderTextureInterfacePtr * _textures, const DocumentInterfacePtr & _doc );
+            ```
 ------
 3. # General For Source Files
     1. ## Order of Includes
