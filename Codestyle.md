@@ -311,8 +311,11 @@
             ```c++
             void Window::setupWindow()
             {
-                const String & buttonLabel = this->getButtonLabel();
+                // bad
+                m_window->setButtonLabel( this->getButtonLabel() );
 
+                // good
+                const String & buttonLabel = this->getButtonLabel();
                 m_window->setButtonLabel( buttonLabel );
             }
             ```
