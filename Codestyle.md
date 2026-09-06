@@ -19,7 +19,7 @@
     4. [Separation Rules](#separation-rules)
 4. ### [Header Files](#header-files-1)
     1. [Include Guard](#include-guard)
-    2. [Namespaces](#Namespaces-1)
+    2. [Namespaces](#namespaces-1)
     3. [Class Declaration](#class-declaration)
 5. ### [Source Files](#source-files-2)
     1. [Order of Includes](#order-of-includes-1)
@@ -125,8 +125,8 @@
             class SomeClass
             {
             public:
-                int32_t setNumber( int32_t _number );
-                void getNumber() const;
+                void setNumber( int32_t _number );
+                int32_t getNumber() const;
 
             private:
                 int32_t m_number;
@@ -207,10 +207,25 @@
             #include "Config/..."
 
             #include <dependencies>
+            ```
+        3. Use Mengine headers, types, containers, and helpers instead of their standard library counterparts. Include the appropriate `Config/Std*.h` or `Kernel` header, for example `Config/StdDef.h`, `Config/StdString.h`, `Kernel/Vector.h`, or `Kernel/StringLength.h`.
+        4. Direct standard library includes and `std::` usage belong only inside the corresponding Mengine wrappers. If a needed operation is missing, add it to the appropriate wrapper instead of bypassing that layer at a call site.
+            ```c++
+            #include "Kernel/StringLength.h"
 
-            #include <stl>
+            #include "Config/StdDef.h"
 
-            #include <cstyle.h>
+            namespace Mengine
+            {
+                //////////////////////////////////////////////////////////////////////////
+                void Label::setText( const Char * _text )
+                {
+                    size_t length = Helper::stringLength( _text );
+
+                    this->assignText_( _text, length );
+                }
+                //////////////////////////////////////////////////////////////////////////
+            }
             ```
     2. ## Namespaces
         * Use `namespace Mengine` by default
@@ -262,10 +277,10 @@
             ```
         4. Add parent class namespace without `this` pointer for overridden functions calling
             ```c++
-            void SomeClass::_onIntialize()
+            void SomeClass::_onInitialize()
             {
                 // 'Super' is only example, use real parent class name instead
-                Super::_onIntialize();
+                Super::_onInitialize();
 
                 /*
                     ....
@@ -292,22 +307,14 @@
                 }
             };
             ```
-        7. Remove complex calculations and function calls from function arguments
+        7. Move function calls and complex expressions out of function arguments into named local variables. This also applies to short getters and chained calls; use an appropriate reference or pointer when a copy is unnecessary.
             ```c++
             void Window::setupWindow()
             {
-                // bad
-                m_window->setButtonLabel( this->getButtonLabelFromCongfig() );
+                const String & buttonLabel = this->getButtonLabel();
 
-                // good 
-                const String & btnLabel = this->getButtonLabelFromCongfig(); 
-                m_window->setButtonLabel( btnLabel );
-
-                /*
-                ....
-                */
+                m_window->setButtonLabel( buttonLabel );
             }
-            };
             ```
         8. Use only `nullptr` for pointers instead of `NULL`
         9. Define type alias for templates before using of templates only through `typedef` specifier
@@ -317,20 +324,16 @@
             typedef Vector<class SomeClass> VectorSomeClasses;
             //////////////////////////////////////////////////////////////////////////
             ```
-        10. Define alias template only through `using` specifier
+        10. Define alias templates only through the `using` specifier and build them on the existing Mengine types.
             ```c++
             //////////////////////////////////////////////////////////////////////////
-            template<class CharT>
-            using MyString = std::basic_string<CharT, std::char_traits<CharT>>;
+            template<class T>
+            using VectorOfVectors = Vector<Vector<T>>;
             //////////////////////////////////////////////////////////////////////////
             void someFunc()
             {
-                MyString<char> str;
-
-                /*
-                ...
-                */
-            };
+                VectorOfVectors<float> values;
+            }
             ```
         11. Use `auto` only with local lambdas and in range-based `for` loop
             ```c++
@@ -358,6 +361,42 @@
                 }
             };
             ```
+        13. Do not call a function directly in a `return` expression. Store its result in a named local variable, then return that variable. Returning an existing value or a literal does not require another variable.
+            ```c++
+            bool Resource::initialize()
+            {
+                bool successful = this->initialize_();
+
+                return successful;
+            }
+            ```
+        14. Split complex conditions into separate checks with early returns. In particular, check operations that can fail sequentially instead of combining their calls with `&&` or `||`.
+            ```c++
+            bool Resource::load()
+            {
+                if( this->open_() == false )
+                {
+                    return false;
+                }
+
+                if( this->read_() == false )
+                {
+                    return false;
+                }
+
+                return true;
+            }
+            ```
+        15. In simple low-level containers, express caller preconditions with ordinary `assert` from `Config/StdAssert.h`, including index and capacity bounds. Do not add a second runtime check for the same precondition, persistent error state, or a dependency on heavyweight engine assertion machinery.
+            ```c++
+            T & operator [] ( size_t _index )
+            {
+                assert( _index < m_size );
+
+                return m_values[_index];
+            }
+            ```
+            Assertions check programmer contracts and may be disabled in release builds. They do not replace validation of external data or handling of runtime failures. Validate those at the boundary before passing values to code that assumes valid input.
     4. ## Separation Rules
         1. Use separator:
             ```
@@ -469,7 +508,7 @@
             * `private` virtual/non-virtual methods
             * `attributes`
         2. Class must contains constructor/destructor declarations without `= default` or `= delete`
-        3. All definitions should reside in source files
+        3. Keep non-template function implementations in `.cpp` files. Templates and functions explicitly intended to be inline may be defined in headers; do not make a function inline merely to avoid placing its implementation in a source file.
         4. Visibility modifier should be used like *separator* for class member groups
             ```c++
             class SomeClass
@@ -479,28 +518,40 @@
                 ~SomeClass();
 
             public:
-                int32_t setNumber( int32_t _number );
-                void getNumber() const;
+                void setNumber( int32_t _number );
+                int32_t getNumber() const;
 
             public:
                 void initialize();
 
             protected:
-                virtual _onIntialize();
+                virtual void _onInitialize();
 
             private:
                 int32_t m_number;
             };
             ```
         5. One header - one class declaration
+        6. Declare interface contract methods as pure virtual functions (`= 0`). Do not provide default implementations or failure stubs in an interface; concrete implementations handle supported behavior and unsupported operations.
+            ```c++
+            class ReaderInterface
+                : public Mixin
+            {
+            public:
+                virtual bool read( void * const _buffer, size_t _size ) = 0;
+            };
+            ```
+        7. Keep shared behavior behind the appropriate interfaces. Isolate platform-specific implementations instead of spreading substantial conditional compilation through shared code.
+        8. Keep state and operations in the component responsible for them. A component that consumes an abstraction should not manage its internal implementation details.
 ------
 5. # Source Files
     1. ## Order of Includes
         * The first `#include` must contains related header file of this source file
-        * The rest is exactly the same as in [General For Source Files](#general-for-source-files)
+        * The rest is exactly the same as in [General For Source Files](#general-for-source-files-1)
     2. ## Namespaces
-        * Use `namespace Detail` in top of parent namespace for *service entities/functions* which don't go beyond class definition
-            * In `namespace Detail` all functions must be `static`
+        * Put implementation helpers used only within a source file in `namespace Detail` near the top of the enclosing namespace. All functions in `Detail` must be `static`.
+        * Keep these helpers in the existing `.cpp` file. Prefer a named `Detail` function over a local lambda for implementation logic that does not need to capture local state. Lambdas remain appropriate where a callback or capture is needed.
+        * Before adding a helper or a separate file, check whether an existing helper or the current implementation file already provides the right place for the operation.
             ```c++
             namespace Mengine
             {
@@ -508,24 +559,29 @@
                 namespace Detail
                 {
                     //////////////////////////////////////////////////////////////////////////
-                    static ComputeResult computeSomething()
+                    static bool isValidSize( size_t _size )
                     {
+                        bool valid = _size != 0;
 
-                    };
-                };
-            };
+                        return valid;
+                    }
+                    //////////////////////////////////////////////////////////////////////////
+                }
+                //////////////////////////////////////////////////////////////////////////
+            }
             ```
 ------
 6. # Comments
     1. ## Variable Comments
         * In general the actual name of the variable should be descriptive enough to give a good idea of what the variable is used for
     2. ## Implementation Comments
-        * In your implementation you should have comments in tricky, non-obvious, interesting, or important parts of your code
+        * Explain non-obvious reasons, constraints, or tradeoffs when the code alone does not convey them. Do not add comments that merely repeat an operation, a declaration, or an obvious condition.
+        * Keep the standard separators described in [Separation Rules](#separation-rules); they are part of the code layout.
     3. ## Function Argument Comments
         * When the meaning of a function argument is nonobvious, consider one of the following remedies:
             1. If the argument is a literal constant, and the same constant is used in multiple function calls in a way that tacitly assumes they're the same, you should use a named constant
             2. For functions that have several configuration options, consider defining a single struct to hold all the options, and pass an instance of that
-            3. Replace large or complex nested expressions with named variables
+            3. Follow the argument rules in [Functions Definitions](#functions-definitions) and use meaningful variable names instead of comments explaining nested expressions.
     4. ## TODO Comments
         1. Use TODO comments for code that is temporary, a short-term solution, or good-enough but not perfect
         2. TODOs should include the string TODO in all caps
