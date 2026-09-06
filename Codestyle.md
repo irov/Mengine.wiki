@@ -206,34 +206,6 @@
             // good
             RenderMaterialInterfacePtr getMaterial3( EMaterial _materialId, EPrimitiveType _primitiveType, uint32_t _textureCount, const RenderTextureInterfacePtr * _textures, const DocumentInterfacePtr & _doc );
             ```
-        3. Function and method calls may span multiple lines when they are very long; the single-line declaration rule does not apply to calls. Keep the first argument on the first line, indent continuation lines by one level, and start each continuation line with a comma. Closely related short arguments may share a line. Keep the closing `);` after the last argument.
-            ```c++
-            // bad
-            renderPipeline->addRenderMesh( &context,
-                material,
-                programVariable,
-                vertexBuffer,
-                indexBuffer,
-                vertexCount,
-                indexCount,
-                0, 0,
-                EROF_NONE,
-                doc
-            );
-            ```
-            ```c++
-            // good
-            renderPipeline->addRenderMesh( &context
-                , material
-                , programVariable
-                , vertexBuffer
-                , indexBuffer
-                , vertexCount
-                , indexCount
-                , 0, 0
-                , EROF_NONE
-                , doc );
-            ```
 ------
 3. # General For Source Files
     1. ## Order of Includes
