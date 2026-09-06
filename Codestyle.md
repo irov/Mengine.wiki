@@ -85,6 +85,16 @@
             ```c++
             String tableName;
             ```
+            * Do not add top-level `const` to local POD value variables, such as integers, floating-point values, or booleans, merely because they are not reassigned. Use the plain value type to avoid unnecessary clutter.
+                ```c++
+                // bad
+                const uint32_t valueCount = static_cast<uint32_t>(_values.size());
+                ```
+                ```c++
+                // good
+                uint32_t valueCount = static_cast<uint32_t>(_values.size());
+                ```
+            * Keep `const` on referenced or pointed-to data when it expresses read-only access. Use `constexpr` for intentional compile-time constants; this rule does not remove constness from interfaces or non-local constants.
         2. #### Class Data Members
             * Prefix `m_` for non-static members
             * Prefix `s_` for static nonconstant members
@@ -109,9 +119,9 @@
                 int32_t setNumber( int32_t _number );
                 ```
     5. ## Constant Names
-        1. In function scope must be named like ordinary variables
+        1. Compile-time constants in function scope must be named like ordinary variables.
             ```c++
-            const int32_t daysInAWeek = 7;
+            constexpr int32_t daysInAWeek = 7;
             ```
         2. In other scope, must be named with all uppercase using underscore to separate words
             ```c++
@@ -287,7 +297,7 @@
                 */
             }
             ```
-        5. Use local constants for all not tunable *magic* numbers
+        5. Replace non-tunable magic numbers with named local values. Use `constexpr` for intentional compile-time constants and follow the local value rules in [Variable Names](#variable-names) for other local values.
         6. Move tunable constans to .cpp file scope as *constexpr*
             ```c++
             namespace Mengine
