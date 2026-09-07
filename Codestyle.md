@@ -206,6 +206,15 @@
             // good
             RenderMaterialInterfacePtr getMaterial3( EMaterial _materialId, EPrimitiveType _primitiveType, uint32_t _textureCount, const RenderTextureInterfacePtr * _textures, const DocumentInterfacePtr & _doc );
             ```
+        3. When calling a method through a service access macro, put `->method(...)` on the next line, indented one additional level relative to the statement. Keep the service macro, such as `FILE_SERVICE()`, on the preceding line. Apply this format even when the complete call fits on one line, both for assignments and standalone calls.
+            ```c++
+            // bad
+            const FileGroupInterfacePtr & fileGroup = FILE_SERVICE()->getFileGroup( _fileGroupName );
+
+            // good
+            const FileGroupInterfacePtr & fileGroup = FILE_SERVICE()
+                ->getFileGroup( _fileGroupName );
+            ```
 ------
 3. # General For Source Files
     1. ## Order of Includes
