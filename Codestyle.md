@@ -215,6 +215,32 @@
             const FileGroupInterfacePtr & fileGroup = FILE_SERVICE()
                 ->getFileGroup( _fileGroupName );
             ```
+        4. Keep local result variables next to the call that assigns or fills them. Initialize a variable directly from the return value when possible. For output pointer or reference parameters, place the variable declaration immediately before the call, without a blank line, including when the call is inside an `if` condition. Group multiple output declarations directly above the same call.
+            ```c++
+            // bad
+            String utf8;
+
+            if( Helper::get( _value, &utf8 ) == false )
+            {
+                return false;
+            }
+
+            // good
+            String utf8;
+            if( Helper::get( _value, &utf8 ) == false )
+            {
+                return false;
+            }
+            ```
+            ```c++
+            // bad
+            bool successful;
+
+            successful = this->initialize_();
+
+            // good
+            bool successful = this->initialize_();
+            ```
 ------
 3. # General For Source Files
     1. ## Order of Includes
