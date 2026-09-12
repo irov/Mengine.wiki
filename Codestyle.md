@@ -17,6 +17,7 @@
     2. [Namespaces](#namespaces)
     3. [Functions Definitions](#functions-definitions)
     4. [Separation Rules](#separation-rules)
+    5. [Declaration Order](#declaration-order)
 4. ### [Header Files](#header-files-1)
     1. [Include Guard](#include-guard)
     2. [Namespaces](#namespaces-1)
@@ -457,7 +458,24 @@
                 return true;
             }
             ```
-        15. In simple low-level containers, express caller preconditions with ordinary `assert` from `Config/StdAssert.h`, including index and capacity bounds. Do not add a second runtime check for the same precondition, persistent error state, or a dependency on heavyweight engine assertion machinery.
+        15. Mark an intentionally empty function body with a `//Empty` comment, so that an empty implementation reads as deliberate rather than unfinished. Place it alone in the body, or after the `MENGINE_UNUSED` block when the function has unused arguments. Constructors and destructors are an exception and stay without the comment. A function that returns a meaningful constant is not empty and does not take the comment.
+            ```c++
+            bool SomeService::_initializeService()
+            {
+                //Empty
+
+                return true;
+            }
+            ```
+            ```c++
+            void SomeClass::_setLocalHide( bool _localHide )
+            {
+                MENGINE_UNUSED( _localHide );
+
+                //Empty
+            }
+            ```
+        16. In simple low-level containers, express caller preconditions with ordinary `assert` from `Config/StdAssert.h`, including index and capacity bounds. Do not add a second runtime check for the same precondition, persistent error state, or a dependency on heavyweight engine assertion machinery.
             ```c++
             T & operator [] ( size_t _index )
             {
@@ -593,6 +611,8 @@
             void stringCopy( WChar * const _dst, const WChar * _src );
             //////////////////////////////////////////////////////////////////////////
             ```
+    5. ## Declaration Order
+        * Declare functions, classes, structures, and other entities before their first use.
 ------
 4. # Header Files
     1. ## Include Guard
