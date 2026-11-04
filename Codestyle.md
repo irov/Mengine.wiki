@@ -86,6 +86,11 @@
             ```c++
             String tableName;
             ```
+            * Local variables that store command-line option checks or values may use the `OPTION_` prefix followed by the option name, such as `OPTION_maxfps` or `OPTION_logopenfiles`. This is an exception to camelCase; other local variables still follow the usual naming rule.
+                ```c++
+                bool OPTION_maxfps = HAS_OPTION( "maxfps" );
+                bool OPTION_logopenfiles = HAS_OPTION( "logopenfiles" );
+                ```
             * Do not add top-level `const` to local POD value variables, such as integers, floating-point values, or booleans, merely because they are not reassigned. Use the plain value type to avoid unnecessary clutter.
                 ```c++
                 // bad
@@ -365,7 +370,7 @@
                 }
             };
             ```
-        7. Move function calls and complex expressions out of function arguments into named local variables. This also applies to short getters and chained calls; use an appropriate reference or pointer when a copy is unnecessary.
+        7. Move function calls and complex expressions out of function arguments into named local variables. This also applies to short getters and chained calls; use an appropriate reference or pointer when a copy is unnecessary. Logging arguments are an exception: function calls, getters, chained calls, and expressions may be passed directly to logging macros and logger methods.
             ```c++
             void Window::setupWindow()
             {
@@ -490,7 +495,7 @@
             ```
             //////////////////////////////////////////////////////////////////////////
             ```
-        2. Put a separator just before an entity, except for template class definitions and their members (see rule 4 below). Related helper declarations may share a separator group (see rule 5 below).
+        2. Put a separator just before an entity, except for template class definitions and their members (see rule 4 below). In a header containing a single class declaration, separators around that class and its member groups are optional; use blank lines and access specifiers to separate members. Related namespace-scope declarations retain their own separation rules. Related helper declarations may share a separator group (see rule 5 below).
             ```c++
             // SomeClass.h
             namespace Mengine
@@ -528,7 +533,7 @@
                 //////////////////////////////////////////////////////////////////////////
             };
             ```
-        3. Wrap typedef/define or related typedefs/defines groups with a separator, except inside template classes.
+        3. Wrap typedef/define or related typedefs/defines groups with a separator, except inside template classes or a header's single class declaration (see rule 2 above).
             ```c++
             namespace Mengine
             {
