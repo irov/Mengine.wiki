@@ -1,3 +1,5 @@
+Examples use fictional component names alongside Mengine's common types, macros, and helpers.
+
 ------
 # Table Of Content
 1. ### [Naming Conventions](#naming-conventions-1)
@@ -18,6 +20,7 @@
     3. [Functions Definitions](#functions-definitions)
     4. [Separation Rules](#separation-rules)
     5. [Declaration Order](#declaration-order)
+    6. [Objective-C and Objective-C++](#objective-c-and-objective-c)
 4. ### [Header Files](#header-files-1)
     1. [Include Guard](#include-guard)
     2. [Namespaces](#namespaces-1)
@@ -69,15 +72,14 @@
             ```
         3. Type *enum* must be named with a leading `E`
             ```c++
-            enum class EHotSpotEventFlag;
+            enum class EConnectionState;
             ```
         4. Type *struct* that _describe_ the data in themselves must be named with `Desc` postfix
             ```c++
-            struct FontDesc
+            struct PageDesc
             {
-                ConstString fontName;
-                uint32_t fontSize;
-                Color fontColor;
+                uint32_t width;
+                uint32_t height;
             };
             ```
     4. ## Variable Names
@@ -100,7 +102,7 @@
                 // good
                 uint32_t valueCount = static_cast<uint32_t>(_values.size());
                 ```
-            * Keep `const` on referenced or pointed-to data when it expresses read-only access. Use `constexpr` for intentional compile-time constants; this rule does not remove constness from interfaces or non-local constants.
+            * Keep `const` on referenced or pointed-to data when it expresses read-only access. Use `constexpr` only when compile-time evaluation is required, such as an array bound or a non-type template argument. A literal initializer alone does not justify `constexpr`; use plain local values for runtime operations. This rule does not remove constness from interfaces or non-local constants.
         2. #### Class Data Members
             * Prefix `m_` for non-static members
             * Prefix `s_` for static nonconstant members
@@ -127,7 +129,8 @@
     5. ## Constant Names
         1. Compile-time constants in function scope must be named like ordinary variables.
             ```c++
-            constexpr int32_t daysInAWeek = 7;
+            constexpr uint32_t bufferSize = 128;
+            Char buffer[bufferSize];
             ```
         2. In other scope, must be named with all uppercase using underscore to separate words
             ```c++
@@ -177,14 +180,13 @@
             namespace Mengine
             {
 
-            };
+            }
             ```
     8. ## Macro Names
         * They should be named with all capitals and underscores
             ```c++
-            #define ROUND(x) ...
-            #define PI_ROUNDED 3.0
-            #define MY_MACRO_THAT_SCARES_SMALL_CHILDREN_AND_ADULTS
+            #define DEFAULT_PORT 8080
+            #define MAX_CLIENTS 16
             ```
 ------
 2. # Formatting
@@ -196,46 +198,55 @@
         1. Do not add spaces inside `<...>` brackets
             ```c++
             // bad
-            typedef Vector< String > VectorExample;
+            typedef Vector< String > VectorLabels;
             // good
-            typedef Vector<String> VectorExample;
+            typedef Vector<String> VectorLabels;
             ```
         2. Write function and method declarations on a single line. Keep the return type, name, complete parameter list, and trailing qualifiers or specifiers such as `const`, `override`, and `= 0` on that line. Do not wrap the parameter list, even for long declarations.
             ```c++
             // bad
-            RenderMaterialInterfacePtr getMaterial3( EMaterial _materialId
-                , EPrimitiveType _primitiveType
-                , uint32_t _textureCount
-                , const RenderTextureInterfacePtr * _textures, const DocumentInterfacePtr & _doc );
+            bool formatRecord( const Record & _record
+                , Char * const _buffer
+                , size_t _capacity
+                , size_t * const _size );
             ```
             ```c++
             // good
-            RenderMaterialInterfacePtr getMaterial3( EMaterial _materialId, EPrimitiveType _primitiveType, uint32_t _textureCount, const RenderTextureInterfacePtr * _textures, const DocumentInterfacePtr & _doc );
+            bool formatRecord( const Record & _record, Char * const _buffer, size_t _capacity, size_t * const _size );
             ```
         3. When calling a method through a service access macro, put `->method(...)` on the next line, indented one additional level relative to the statement. Keep the service macro, such as `FILE_SERVICE()`, on the preceding line. Apply this format even when the complete call fits on one line, both for assignments and standalone calls.
             ```c++
             // bad
-            const FileGroupInterfacePtr & fileGroup = FILE_SERVICE()->getFileGroup( _fileGroupName );
+            const Record & record = RECORD_SERVICE()->getRecord( _key );
 
             // good
-            const FileGroupInterfacePtr & fileGroup = FILE_SERVICE()
-                ->getFileGroup( _fileGroupName );
+            const Record & record = RECORD_SERVICE()
+                ->getRecord( _key );
             ```
-        4. Keep local result variables next to the call that assigns or fills them. Initialize a variable directly from the return value when possible. For output pointer or reference parameters, place the variable declaration immediately before the call, without a blank line, including when the call is inside an `if` condition. Group multiple output declarations directly above the same call.
+        4. Keep local result variables next to the call that assigns or fills them. Initialize a variable directly from the return value when possible. For output pointer or reference parameters, place the variable declaration immediately before the call, without a blank line, including when the call is inside an `if` condition. Group multiple output declarations directly above the same call. Treat the return value and output parameters as results of the same call. Leave one blank line after the call before a separate check or use of those results.
             ```c++
             // bad
-            String utf8;
+            int32_t value;
 
-            if( Helper::get( _value, &utf8 ) == false )
+            if( _reader->read( &value ) == false )
             {
                 return false;
             }
 
             // good
-            String utf8;
-            if( Helper::get( _value, &utf8 ) == false )
+            int32_t value;
+            if( _reader->read( &value ) == false )
             {
                 return false;
+            }
+            ```
+            ```c++
+            size_t size;
+            const Char * text = _reader->getText( &size );
+
+            if( text == nullptr )
+            {
+                return nullptr;
             }
             ```
             ```c++
@@ -251,165 +262,154 @@
 3. # General For Source Files
     1. ## Order of Includes
         1. Include statements must be located at the top of a file only
-        2. Include statements should be grouped and sorted in this order:
+        2. Group and sort includes by layer in the following order.
             ```c++
             #include "Interface/..."
-            #include "Interface/..."
 
             #include "Plugins/..."
-            #include "Plugins/..."
 
-            #include "SomeClass.h"
-            #include "SomeService.h"
+            #include "Report.h"
 
             #include "Engine/..."
 
             #include "Kernel/..."
-            #include "Kernel/..."
 
             #include "Config/..."
 
-            #include <dependencies>
+            #include <zlib.h>
             ```
-        3. Use Mengine headers, types, containers, and helpers instead of their standard library counterparts. Include the appropriate `Config/Std*.h` or `Kernel` header, for example `Config/StdDef.h`, `Config/StdString.h`, `Kernel/Vector.h`, or `Kernel/StringLength.h`.
-        4. Direct standard library includes and `std::` usage belong only inside the corresponding Mengine wrappers. If a needed operation is missing, add it to the appropriate wrapper instead of bypassing that layer at a call site.
+        3. Use Mengine's wrappers for standard library types and operations. Include the corresponding `Config/Std*.h` or `Kernel` header.
+        4. Use direct standard library includes and `std::` names only inside the corresponding Mengine wrappers. Add missing operations to the appropriate wrapper.
             ```c++
-            #include "Kernel/StringLength.h"
+            #include "Note.h"
 
-            #include "Config/StdDef.h"
+            #include "Kernel/StringLength.h"
 
             namespace Mengine
             {
                 //////////////////////////////////////////////////////////////////////////
-                void Label::setText( const Char * _text )
+                void Note::setTitle( const Char * _title )
                 {
-                    size_t length = Helper::stringLength( _text );
+                    size_t length = Helper::stringLength( _title );
 
-                    this->assignText_( _text, length );
+                    this->assignTitle_( _title, length );
                 }
                 //////////////////////////////////////////////////////////////////////////
             }
             ```
     2. ## Namespaces
-        * Use `namespace Mengine` by default
+        * Use `namespace Mengine` by default.
             ```c++
             namespace Mengine
             {
 
-            };
+            }
             ```
     3. ## Functions Definitions
-        1. Follow the `fast return` rule
+        1. Follow the `negative if` / `fast return` approach: check conditions that rule out further work first and return immediately. Keep the main path after these guards. Avoid wrapping the remaining function body in a positive condition or combining independent checks into a temporary boolean that is only returned.
             ```c++
-            void SomeClass::computeHeavyEquation()
+            void Task::run()
             {
-                if( isSomethingWentWrong == true )
+                if( this->isReady() == false )
                 {
-                    // fast return
                     return;
                 }
 
-                /*
-                    ...
-                */
+                this->execute_();
             }
             ```
         2. Compare boolean explicitly with `true/false`
             ```c++
-            void SomeClass::computeHeavyEquation()
+            void Task::resume()
             {
-                // boolean explicitly compared with 'true'
-                if( isSomethingWentWrong == true )
+                if( m_paused == false )
                 {
                     return;
                 }
 
-                /*
-                    ...
-                */
+                this->finishPause_();
             }
             ```
         3. Add explicit `this` pointer for member function calling
             ```c++
-            void SomeClass::computeHeavyEquation()
+            void ReportWriter::write()
             {
-                this->computeFirstEquation();
-                this->computeSecondEquation();
-                this->computeThirdEquation();
+                this->writeHeader_();
+                this->writeRows_();
+                this->writeFooter_();
             }
             ```
-        4. Add parent class namespace without `this` pointer for overridden functions calling
+        4. Qualify calls to overridden base class methods with the base class name.
             ```c++
-            void SomeClass::_onInitialize()
+            void CsvWriter::_onOpen()
             {
-                // 'Super' is only example, use real parent class name instead
-                Super::_onInitialize();
+                Writer::_onOpen();
 
-                /*
-                    ....
-                */
+                this->writeHeader_();
             }
             ```
-        5. Replace non-tunable magic numbers with named local values. Use `constexpr` for intentional compile-time constants and follow the local value rules in [Variable Names](#variable-names) for other local values.
-        6. Move tunable constans to .cpp file scope as *constexpr*
+        5. Replace non-tunable magic numbers with named local values. Use `constexpr` only when compile-time evaluation is required; otherwise follow the local value rules in [Variable Names](#variable-names).
+        6. Move tunable constants to `.cpp` file scope as `const` values. Use `constexpr` when compile-time evaluation is required.
             ```c++
             namespace Mengine
             {
                 //////////////////////////////////////////////////////////////////////////
-                // tunable constant in .cpp scope
-                constexpr float WINDOW_RELATIVE_WIDTH = 0.3f;
+                const uint32_t DEFAULT_BATCH_SIZE = 64;
                 //////////////////////////////////////////////////////////////////////////
-                void Window::setupWindow()
+                void RecordWriter::write()
                 {
-                    // not tunable constant in method scope
-                    const Char * clearBtnLabel = "Clear"; 
+                    const Char * lineEnding = "\n";
 
-                    /*
-                    ....
-                    */
+                    this->writeBatches_( DEFAULT_BATCH_SIZE, lineEnding );
                 }
-            };
-            ```
-        7. Move function calls and complex expressions out of function arguments into named local variables. This also applies to short getters and chained calls; use an appropriate reference or pointer when a copy is unnecessary. Logging arguments are an exception: function calls, getters, chained calls, and expressions may be passed directly to logging macros and logger methods.
-            ```c++
-            void Window::setupWindow()
-            {
-                // bad
-                m_window->setButtonLabel( this->getButtonLabel() );
-
-                // good
-                const String & buttonLabel = this->getButtonLabel();
-                m_window->setButtonLabel( buttonLabel );
+                //////////////////////////////////////////////////////////////////////////
             }
             ```
-            * `ConstString::none()` is an exception: pass it directly as a function argument instead of introducing a local variable solely for it.
-                ```c++
+        7. Move function calls and complex expressions out of function arguments into named local variables. This also applies to short getters and chained calls; use an appropriate reference or pointer when a copy is unnecessary. Evaluate calls that produce a `for-each` collection or array into named local variables when the result is not already available for inspection through a local variable or member. Keep standard iteration views of an existing container, such as `values()`, `entrySet()` and `keySet()`, directly in the loop expression.
+            ```c++
+            void RecordWriter::writeHeader()
+            {
                 // bad
-                const ConstString & materialName = ConstString::none();
-                material = Helper::makeImageMaterial( m_resourceImage, materialName, EMB_NORMAL, false, false, MENGINE_DOCUMENT_FACTORABLE );
-                ```
-                ```c++
+                m_output->writeCount( this->getRecordCount() );
+
                 // good
-                material = Helper::makeImageMaterial( m_resourceImage, ConstString::none(), EMB_NORMAL, false, false, MENGINE_DOCUMENT_FACTORABLE );
+                uint32_t recordCount = this->getRecordCount();
+
+                m_output->writeCount( recordCount );
+            }
+            ```
+            * Calls that return or simply wrap a constant may appear directly as arguments. The expression already conveys the value being passed, including any wrapper used to represent it.
+            * Logging calls and macros are an exception: pass calls, getters, and expressions directly in their arguments when the result is used only by that log statement. Do not introduce a local variable solely for logging; keep a local when its value is checked, reused, or must be evaluated separately for correctness.
+                ```java
+                // bad
+                String reason = error.getMessage();
+                Logger.error(TAG, "Cannot read file (%s)"
+                    , reason
+                );
+
+                // good
+                Logger.error(TAG, "Cannot read file (%s)"
+                    , error.getMessage()
+                );
                 ```
+            * Smart pointer accessors such as `get()` and `Get()` may be used directly as arguments when they only return the stored pointer without changing ownership or state. Do not introduce a local variable solely to pass that pointer once; keep a local when the pointer is checked or reused. This exception does not apply to operations such as `Detach()` or `ReleaseAndGetAddressOf()` that change ownership or state.
+            * Single-use callback adapters may be created directly in registration or asynchronous API arguments when the API retains the callback before returning. For COM callbacks, pass `Microsoft::WRL::Callback<Handler>( lambda ).Get()` directly; keep a local adapter when it is checked or reused.
+            * Pass literal enum values and combinations of constant flags directly as arguments. Do not introduce a local variable solely to pass such a value once; keep a local when its value is modified, checked, or reused.
+            * Singleton message receivers in Objective-C and Objective-C++ are another exception; see [Objective-C and Objective-C++](#objective-c-and-objective-c).
         8. Use only `nullptr` for pointers instead of `NULL`
         9. Define type alias for templates before using of templates only through `typedef` specifier
             ```c++
             //////////////////////////////////////////////////////////////////////////
-            typedef Map<String, class SomeClass> MapSomeClasses;
-            typedef Vector<class SomeClass> VectorSomeClasses;
+            typedef Vector<class Record> VectorRecords;
+            typedef Map<ConstString, int32_t> MapScores;
             //////////////////////////////////////////////////////////////////////////
             ```
-        10. Define alias templates only through the `using` specifier and build them on the existing Mengine types.
+        10. Define alias templates with `using` and build them on the existing Mengine types.
             ```c++
             //////////////////////////////////////////////////////////////////////////
             template<class T>
             using VectorOfVectors = Vector<Vector<T>>;
             //////////////////////////////////////////////////////////////////////////
-            void someFunc()
-            {
-                VectorOfVectors<float> values;
-            }
             ```
         11. Use `auto` only with local lambdas and in range-based `for` loop
             ```c++
@@ -429,26 +429,30 @@
             ```
         12. If func need to return some large object as result pass it as `_out` parameter by const pointer
             ```c++
-            void someFunc( VectorLargeData * const _out )
+            void RecordReader::readAll( VectorRecords * const _records )
             {
-                for( ... )
+                Record record;
+                while( this->readOne_( &record ) == true )
                 {
-                    _out->...
+                    _records->push_back( record );
                 }
-            };
-            ```
-        13. Do not call a function directly in a `return` expression. Store its result in a named local variable, then return that variable. Returning an existing value or a literal does not require another variable.
-            ```c++
-            bool Resource::initialize()
-            {
-                bool successful = this->initialize_();
-
-                return successful;
             }
             ```
-        14. Split complex conditions into separate checks with early returns. In particular, check operations that can fail sequentially instead of combining their calls with `&&` or `||`.
+        13. Return boolean operation results through an explicit negative guard: check `== false`, return `false` in its own block, then return `true`. For Objective-C `BOOL` results, check `== NO`. Do not store a boolean result solely to return it; separate return statements let a debugger distinguish failure from success. Compact boolean forwarding is appropriate only in performance-critical paths that require it. For other result types, do not call a function directly in a `return` expression: store its result in a named local variable, then return that variable. Returning an existing value or a literal does not require another variable.
             ```c++
-            bool Resource::load()
+            bool ReportReader::initialize()
+            {
+                if( this->initialize_() == false )
+                {
+                    return false;
+                }
+
+                return true;
+            }
+            ```
+        14. Split independent conditions into separate guards with early returns, even for two simple state checks. When success requires several conditions, check each negative condition separately and return success after all guards. Give each guard its own block so a debugger breakpoint can identify which condition caused the exit. Preserve evaluation order and short-circuit behavior. In particular, check operations that can fail sequentially instead of combining their calls with `&&` or `||`.
+            ```c++
+            bool ReportReader::load()
             {
                 if( this->open_() == false )
                 {
@@ -463,24 +467,45 @@
                 return true;
             }
             ```
-        15. Mark an intentionally empty function body with a `//Empty` comment, so that an empty implementation reads as deliberate rather than unfinished. Place it alone in the body, or after the `MENGINE_UNUSED` block when the function has unused arguments. Constructors and destructors are an exception and stay without the comment. A function that returns a meaningful constant is not empty and does not take the comment.
             ```c++
-            bool SomeService::_initializeService()
+            // bad
+            bool ArchiveWriter::canClose() const
             {
-                //Empty
+                return m_open == true && m_pendingWrites == 0;
+            }
+
+            // good
+            bool ArchiveWriter::canClose() const
+            {
+                if( m_open == false )
+                {
+                    return false;
+                }
+
+                if( m_pendingWrites != 0 )
+                {
+                    return false;
+                }
 
                 return true;
             }
             ```
+        15. Mark an intentionally empty function body with `//Empty`. Place it alone in the body or after the `MENGINE_UNUSED` calls for unused arguments. Constructors, destructors, and functions that return a meaningful constant need no marker.
             ```c++
-            void SomeClass::_setLocalHide( bool _localHide )
+            void FileWatcher::_onStart()
             {
-                MENGINE_UNUSED( _localHide );
+                //Empty
+            }
+            ```
+            ```c++
+            void FileWatcher::_onError( int32_t _error )
+            {
+                MENGINE_UNUSED( _error );
 
                 //Empty
             }
             ```
-        16. In simple low-level containers, express caller preconditions with ordinary `assert` from `Config/StdAssert.h`, including index and capacity bounds. Do not add a second runtime check for the same precondition, persistent error state, or a dependency on heavyweight engine assertion machinery.
+        16. In simple low-level containers, express caller preconditions such as index and capacity bounds with ordinary `assert`. In Mengine, include `Config/StdAssert.h`. Do not add a second runtime check for the same precondition, persistent error state, or a dependency on heavyweight assertion machinery.
             ```c++
             T & operator [] ( size_t _index )
             {
@@ -490,73 +515,70 @@
             }
             ```
             Assertions check programmer contracts and may be disabled in release builds. They do not replace validation of external data or handling of runtime failures. Validate those at the boundary before passing values to code that assumes valid input.
+        17. In Java, qualify unqualified static method calls with the class name, including calls within the declaring class. Preserve calls already qualified through `this` or an object reference.
+        18. Keep exception handlers scoped to the operations they handle. When forming a message, handle JSON serialization errors separately and dispatch the completed message outside that `try` block.
+        19. Finish an asynchronous operation that owns a completion callback exactly once on every path. Report failure or cancellation when a guard rejects a request, a request is superseded, or a dependency shuts down. Keep the "in progress" state inside the operation object and clear it in `complete`. Assert on a second completion. In Mengine's Android code, the operation object is `MengineOperation`.
+            ```java
+            // bad
+            if (client.isConnected() == false) {
+                return;
+            }
+
+            // good
+            if (client.isConnected() == false) {
+                operation.complete(false);
+
+                return;
+            }
+            ```
+        20. Assign a function result directly to a field when the result is used only for that assignment. Use a local variable when the result needs a separate check, is reused, or must be evaluated separately to preserve behavior.
+            ```java
+            m_exportEnabled = config.optBoolean("enable_export", false);
+            ```
     4. ## Separation Rules
         1. Use separator:
             ```
             //////////////////////////////////////////////////////////////////////////
             ```
-        2. Put a separator just before an entity, except for template class definitions and their members (see rule 4 below). In a header containing a single class declaration, separators around that class and its member groups are optional; use blank lines and access specifiers to separate members. Related namespace-scope declarations retain their own separation rules. Related helper declarations may share a separator group (see rule 5 below).
+        2. Put a separator just before an entity, except for template class definitions (see rule 4 below), entities inside class or struct definitions (see rule 6 below), and a header containing only one class (see rule 7 below). Related helper declarations may share a separator group (see rule 5 below).
             ```c++
             // SomeClass.h
             namespace Mengine
             {
-                //////////////////////////////////////////////////////////////////////////
                 class SomeClass
                 {
                 public:
                     SomeClass();
                     ~SomeClass();
                 };
-            };
+            }
             ```
             ```c++
             // SomeClass.cpp
             namespace Mengine
             {
                 //////////////////////////////////////////////////////////////////////////
-                namespace Detail
-                {
-                    //////////////////////////////////////////////////////////////////////////
-                    static void serviceMethod()
-                    {
-                    };
-                };
-                //////////////////////////////////////////////////////////////////////////
                 SomeClass::SomeClass()
                 {
-                };
+                }
                 //////////////////////////////////////////////////////////////////////////
                 SomeClass::~SomeClass()
                 {
-
-                };
+                }
                 //////////////////////////////////////////////////////////////////////////
-            };
+            }
             ```
-        3. Wrap typedef/define or related typedefs/defines groups with a separator, except inside template classes or a header's single class declaration (see rule 2 above).
+        3. Wrap typedef/define or related typedefs/defines groups with a separator, except inside class or struct definitions.
             ```c++
             namespace Mengine
             {
                 //////////////////////////////////////////////////////////////////////////
-                typedef Map<String, class SomeClass> MapSomeClasses;
-                typedef Vector<class SomeClass> VectorSomeClasses;
+                typedef Vector<uint32_t> VectorRecordIds;
+                typedef Vector<double> VectorRecordWeights;
                 //////////////////////////////////////////////////////////////////////////
-                class SomeClass
-                    : public Factorable
-                {
-                public:
-                    SomeClass();
-                    ~SomeClass() override;
-
-                public:
-                    static SomeClass * getInstance();
-                };
-                //////////////////////////////////////////////////////////////////////////
-                typedef IntrusivePtr<SomeClass> SomeClassPtr;
-                //////////////////////////////////////////////////////////////////////////
-            };
+            }
             //////////////////////////////////////////////////////////////////////////
-            #define SOME_SINGLETON (Mengine::SomeClass::getInstance())
+            #define DEFAULT_RETRY_COUNT 3
             //////////////////////////////////////////////////////////////////////////
             ```
         4. Do not add separator comments around template class definitions or inside them, including around typedef/define groups and between methods, constructors, or destructors. Separate methods with blank lines and use access specifiers to separate member groups.
@@ -604,20 +626,34 @@
             ```c++
             // bad
             //////////////////////////////////////////////////////////////////////////
-            void stringCopy( Char * const _dst, const Char * _src );
+            void copyText( Char * const _destination, const Char * _source );
             //////////////////////////////////////////////////////////////////////////
-            void stringCopy( WChar * const _dst, const WChar * _src );
+            void copyText( WChar * const _destination, const WChar * _source );
             //////////////////////////////////////////////////////////////////////////
             ```
             ```c++
             // good
             //////////////////////////////////////////////////////////////////////////
-            void stringCopy( Char * const _dst, const Char * _src );
-            void stringCopy( WChar * const _dst, const WChar * _src );
+            void copyText( Char * const _destination, const Char * _source );
+            void copyText( WChar * const _destination, const WChar * _source );
             //////////////////////////////////////////////////////////////////////////
             ```
+        6. Do not add separator comments inside class or struct definitions, including around nested types, typedef/define groups, member declarations, or inline member definitions. Separate member groups with blank lines and access specifiers.
+        7. Separators before and after a class are optional when a header declares exactly one class and no other entities alongside it. Includes, header guards, and the enclosing namespace do not count as additional entities. Use the usual separators when the header also declares other classes, structs, enums, aliases, free functions, or namespace-level definitions.
     5. ## Declaration Order
         * Declare functions, classes, structures, and other entities before their first use.
+    6. ## Objective-C and Objective-C++
+        * Keep class references such as `NSDictionary.class` directly in method and function arguments. Do not introduce a local `Class` variable solely to hold a class reference. Dynamic class lookup through `NSClassFromString` still follows the function-result rules.
+        * Call a method directly on a singleton accessor such as `sharedInstance`. Do not introduce a local variable solely to hold the singleton for one message send. This is an exception to the rule for extracting chained calls into local variables.
+            ```objective-c
+            // bad
+            ReportStore * store = [ReportStore sharedInstance];
+            [store saveReport:_report];
+
+            // good
+            [[ReportStore sharedInstance] saveReport:_report];
+            ```
+        * This exception applies to the message receiver. Method arguments and returned results still follow the general rules in [Functions Definitions](#functions-definitions).
 ------
 4. # Header Files
     1. ## Include Guard
@@ -630,24 +666,25 @@
             namespace Mengine
             {
                 //////////////////////////////////////////////////////////////////////////
-                typedef IntrusivePtr<class Sprite> SpritePtr;
+                class Report;
                 //////////////////////////////////////////////////////////////////////////
                 namespace Helper
                 {
                     //////////////////////////////////////////////////////////////////////////
-                    SpritePtr createSpriteFromFile(...);
-                    SpritePtr createSpriteFromTexture(...);
+                    void printReport( const Report & _report );
+                    void writeReport( const Report & _report, const Char * _path );
                     //////////////////////////////////////////////////////////////////////////
+                }
+                //////////////////////////////////////////////////////////////////////////
+                class Report
+                {
+                public:
+                    Report();
+                    ~Report();
                 };
                 //////////////////////////////////////////////////////////////////////////
-                class Sprite
-                {
-                    /*
-                        ...
-                    */
-                };
-            };
-             ```
+            }
+            ```
     4. ## Class Declaration
         1. Should be declared in a header file where the name of the files match the name of the class
         2. All declarations should be in this order:
@@ -687,14 +724,17 @@
         6. Declare interface contract methods as pure virtual functions (`= 0`). Do not provide default implementations or failure stubs in an interface; concrete implementations handle supported behavior and unsupported operations.
             ```c++
             class ReaderInterface
-                : public Mixin
             {
+            public:
+                virtual ~ReaderInterface();
+
             public:
                 virtual bool read( void * const _buffer, size_t _size ) = 0;
             };
             ```
         7. Keep shared behavior behind the appropriate interfaces. Isolate platform-specific implementations instead of spreading substantial conditional compilation through shared code.
         8. Keep state and operations in the component responsible for them. A component that consumes an abstraction should not manage its internal implementation details.
+        9. For services derived from `ServiceBase`, override `_initializeService()` and `_finalizeService()` together, even when one implementation is intentionally empty. Group service lifecycle hooks in a dedicated access-specifier block, separate from ordinary interface methods.
 ------
 5. # Source Files
     1. ## Order of Includes
@@ -702,6 +742,7 @@
         * The rest is exactly the same as in [General For Source Files](#general-for-source-files-1)
     2. ## Namespaces
         * Put implementation helpers used only within a source file in `namespace Detail` near the top of the enclosing namespace. All functions in `Detail` must be `static`.
+        * When a source file defines `namespace Helper`, nest `namespace Detail` inside it.
         * Keep these helpers in the existing `.cpp` file. Prefer a named `Detail` function over a local lambda for implementation logic that does not need to capture local state. Lambdas remain appropriate where a callback or capture is needed.
         * Before adding a helper or a separate file, check whether an existing helper or the current implementation file already provides the right place for the operation.
             ```c++
