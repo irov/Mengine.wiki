@@ -535,6 +535,12 @@ Examples use fictional component names alongside Mengine's common types, macros,
             ```java
             m_exportEnabled = config.optBoolean("enable_export", false);
             ```
+        21. In Java, always write lambda bodies as blocks enclosed in braces, including single-statement lambdas. Use an explicit `return` when the lambda returns a value.
+            ```java
+            MengineUtils.performOnMainThread(() -> {
+                this.refreshStatus();
+            });
+            ```
     4. ## Separation Rules
         1. Use separator:
             ```
